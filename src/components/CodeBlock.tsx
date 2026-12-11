@@ -1,12 +1,19 @@
 import { ReactNode, useState } from 'react';
-import { Check, Copy, FileCode2 } from 'lucide-react';
-import { SyntaxToken, tokenizePythonLine } from '../utils/pythonEngine';
+import { Check, Copy, FileCode2, Play, RotateCcw } from 'lucide-react';
+import {
+  SimulatedExecutionResult,
+  SyntaxToken,
+  simulatePythonExecution,
+  tokenizePythonLine,
+} from '../utils/pythonEngine';
+import { OutputPanel } from './lms/engine/OutputPanel';
 
 interface CodeBlockProps {
   code: string;
   title?: string;
   language?: 'python' | 'bash' | 'text';
   output?: string;
+  runnable?: boolean;
   showLineNumbers?: boolean;
   headerRight?: ReactNode;
 }
@@ -51,10 +58,12 @@ export function CodeBlock({
   title,
   language = 'python',
   output,
+  runnable = false,
   showLineNumbers = true,
   headerRight,
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [liveResult, setLiveResult] = useState<SimulatedExecutionResult | null>(null);
 
   const handleCopy = async () => {
     try {
@@ -66,11 +75,17 @@ export function CodeBlock({
     }
   };
 
+  const handleRun = () => {
+    const res = simulatePythonExecution(code, output);
+    setLiveResult(res);
+  };
+
   const lines = code.split('\n');
+  const canRun = runnable && language === 'python';
 
   return (
     <div className="rounded-xl border border-[#E3E7EE] dark:border-[#1F2430] bg-white dark:bg-[#0C0E14] overflow-hidden">
-      {(title || language || headerRight) && (
+      {(title || language || headerRight || canRun) && (
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#E3E7EE] dark:border-[#1F2430] bg-[#F3F5F8] dark:bg-[#12151E]">
           <div className="flex items-center gap-2 min-w-0">
             <FileCode2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#FACC15] shrink-0" />
@@ -80,6 +95,30 @@ export function CodeBlock({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {headerRight}
+            {canRun && (
+              <>
+                {liveResult && (
+                  <button
+                    type="button"
+                    onClick={() => setLiveResult(null)}
+                    aria-label="Clear snippet output"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#475569] dark:text-[#A1A8B8] hover:text-[#0B1120] dark:hover:text-[#F4F5F7] transition-colors px-2 py-1 rounded-md hover:bg-white/70 dark:hover:bg-[#1B1F2B] whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Clear</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleRun}
+                  aria-label={`Run ${title || 'Python snippet'}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] transition-colors px-2.5 py-1 rounded-md whitespace-nowrap"
+                >
+                  <Play className="w-3 h-3" />
+                  <span>{liveResult ? 'Re-run' : 'Run'}</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={handleCopy}
@@ -127,16 +166,23 @@ export function CodeBlock({
         </div>
       </div>
 
-      {output && (
-        <div className="border-t border-[#E3E7EE] dark:border-[#1F2430] bg-[#F3F5F8]/80 dark:bg-[#080A0F] px-4 py-3">
-          <div className="flex items-center justify-between text-[11px] font-medium text-[#64748B] dark:text-[#737B8C] mb-1">
-            <span>Output</span>
-            <span className="font-mono text-[#2563EB] dark:text-[#FACC15]">stdout</span>
-          </div>
-          <pre className="font-mono text-xs text-[#0B1120] dark:text-[#E5E7EB] whitespace-pre-wrap leading-5">
-            {output}
-          </pre>
-        </div>
+      {liveResult ? (
+        <OutputPanel
+          result={liveResult}
+          title="Simulated Execution"
+          statusLabel={liveResult.stderr ? 'Error' : 'Executed'}
+          statusTone={liveResult.stderr ? 'error' : 'pass'}
+        />
+      ) : (
+        output && (
+          <OutputPanel
+            stdout={output.split('\n')}
+            title="Expected Output"
+            runtimeLabel="Python 3.12"
+            statusLabel="Sample stdout"
+            statusTone="neutral"
+          />
+        )
       )}
     </div>
   );

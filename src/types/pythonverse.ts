@@ -6,6 +6,7 @@ export interface CodeBlockExample {
   code: string;
   output?: string;
   caption?: string;
+  runnable?: boolean;
 }
 
 export interface KnowledgeCheckQuestion {
@@ -14,6 +15,7 @@ export interface KnowledgeCheckQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+  hint?: string;
 }
 
 export interface LessonExercise {
@@ -24,11 +26,67 @@ export interface LessonExercise {
   hint: string;
 }
 
+export interface PredictOutputQuestion {
+  id: string;
+  prompt: string;
+  code: string;
+  options?: string[];
+  expectedOutput: string;
+  hint: string;
+  explanation: string;
+}
+
+export interface FillInBlankItem {
+  id: string;
+  label: string;
+  expected: string;
+  acceptedValues?: string[];
+}
+
+export interface FillInCodeExercise {
+  id: string;
+  prompt: string;
+  codeTemplate: string;
+  blanks: FillInBlankItem[];
+  expectedOutputSnippet: string;
+  hint: string;
+  explanation: string;
+}
+
+export interface VisualExplanationBinding {
+  label: string;
+  value: string;
+  note?: string;
+  accent?: 'blue' | 'yellow' | 'neutral';
+}
+
+export interface VisualExplanationStep {
+  title: string;
+  caption: string;
+  codeLine?: string;
+  bindings: VisualExplanationBinding[];
+}
+
 export interface VisualExplanation {
   title: string;
   kind: 'memory-model' | 'execution-flow' | 'array-layout' | 'call-stack';
   caption: string;
   nodes: { label: string; detail: string; accent?: 'blue' | 'yellow' | 'neutral' }[];
+  steps?: VisualExplanationStep[];
+}
+
+export interface LessonCallout {
+  title: string;
+  body: string;
+  tone?: 'tip' | 'warning' | 'note';
+}
+
+export interface LessonSection {
+  heading: string;
+  body: string[];
+  codeExample?: CodeBlockExample;
+  callout?: LessonCallout;
+  keyPoints?: string[];
 }
 
 export interface Lesson {
@@ -39,12 +97,10 @@ export interface Lesson {
   durationMinutes: number;
   summary: string;
   objectives: string[];
-  sections: {
-    heading: string;
-    body: string[];
-    codeExample?: CodeBlockExample;
-  }[];
+  sections: LessonSection[];
   visualExplanation?: VisualExplanation;
+  predictOutput?: PredictOutputQuestion;
+  fillInCode?: FillInCodeExercise;
   exercise: LessonExercise;
   knowledgeCheck: KnowledgeCheckQuestion;
 }
@@ -262,6 +318,7 @@ export interface UserState {
   role: string;
   theme: 'dark' | 'light';
   completedLessonIds: string[];
+  completedCheckpointsByLesson?: Record<string, string[]>;
   solvedChallengeIds: string[];
   bookmarkedRoutes: { route: string; title: string; category: string }[];
   enrolledTrackIds: string[];

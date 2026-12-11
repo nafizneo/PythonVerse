@@ -9,6 +9,7 @@ const DEFAULT_USER_STATE: UserState = {
   role: 'Python Developer & Researcher',
   theme: 'dark',
   completedLessonIds: ['les-f1-1', 'les-f1-2'],
+  completedCheckpointsByLesson: {},
   solvedChallengeIds: ['ch-two-sum-pairs'],
   bookmarkedRoutes: [
     { route: '/docs/python-internals', title: 'Python Internals & Interpreters', category: 'Documentation' },
@@ -35,6 +36,7 @@ interface AppContextValue {
   toggleTheme: () => void;
   setTheme: (t: 'dark' | 'light') => void;
   toggleLessonComplete: (lessonId: string, lessonTitle: string, route: string) => void;
+  markLessonCheckpoint: (lessonId: string, checkpointId: string) => void;
   markChallengeSolved: (challengeId: string, challengeTitle: string, route: string) => void;
   toggleBookmark: (route: string, title: string, category: string) => void;
   isBookmarked: (route: string) => boolean;
@@ -117,6 +119,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const markLessonCheckpoint = (lessonId: string, checkpointId: string) => {
+    setUser((prev) => {
+      const currentMap = prev.completedCheckpointsByLesson || {};
+      const existing = currentMap[lessonId] || [];
+      if (existing.includes(checkpointId)) return prev;
+      return {
+        ...prev,
+        completedCheckpointsByLesson: {
+          ...currentMap,
+          [lessonId]: [...existing, checkpointId],
+        },
+      };
+    });
+  };
+
   const markChallengeSolved = (challengeId: string, challengeTitle: string, route: string) => {
     setUser((prev) => {
       if (prev.solvedChallengeIds.includes(challengeId)) return prev;
@@ -160,6 +177,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...DEFAULT_USER_STATE,
       theme: prev.theme,
       completedLessonIds: [],
+      completedCheckpointsByLesson: {},
       solvedChallengeIds: [],
       recentActivity: [],
     }));
@@ -173,6 +191,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleTheme,
         setTheme,
         toggleLessonComplete,
+        markLessonCheckpoint,
         markChallengeSolved,
         toggleBookmark,
         isBookmarked,
